@@ -1,0 +1,195 @@
+/* ------------------------------------------------------------------ */
+/* Landing hero                                                        */
+/* Sizes are in design-screenshot pixels, multiplied by --u.           */
+/* ------------------------------------------------------------------ */
+
+.lp-hero {
+    --u: 0.6667px;
+    --green: #4a9d78;
+    background: #fff;
+    padding: calc(81 * var(--u)) 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.lp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(10 * var(--u));
+    min-height: calc(43 * var(--u));
+    padding: 0 calc(23 * var(--u));
+    background: #e7f5ef;
+    border: 1px solid #b9ddcd;
+    border-radius: 999px;
+    color: #2f6b52;
+    font-size: calc(20 * var(--u));
+    font-weight: 500;
+}
+
+.lp-badge::before {
+    content: "";
+    flex: none;
+    width: calc(10 * var(--u));
+    height: calc(10 * var(--u));
+    border-radius: 50%;
+    background: var(--green);
+}
+
+.lp-title {
+    margin-top: calc(49 * var(--u));
+    color: #121212;
+    font-size: calc(75 * var(--u));
+    font-weight: 600;
+    line-height: calc(84 * var(--u));
+    letter-spacing: -0.025em;
+}
+
+.lp-title span { display: block; }
+.lp-title .lp-title-accent { color: var(--green); }
+
+.lp-subtitle {
+    margin-top: calc(29 * var(--u));
+    max-width: calc(710 * var(--u));
+    color: #666;
+    font-size: calc(26.5 * var(--u));
+    line-height: calc(44 * var(--u));
+}
+
+.lp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: calc(20 * var(--u));
+    margin-top: calc(53 * var(--u));
+}
+
+.lp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: calc(66 * var(--u));
+    min-width: calc(266 * var(--u));
+    padding: 0 calc(38 * var(--u));
+    background: #121212;
+    color: #fff;
+    border-radius: calc(16 * var(--u));
+    font-size: calc(24 * var(--u));
+    font-weight: 600;
+    transition: background 0.2s;
+}
+
+.lp-btn:first-child { min-width: calc(304 * var(--u)); }
+.lp-btn:hover { background: #2d2d2d; }
+
+.lp-dashboard {
+    width: 100%;
+    max-width: calc(1000 * var(--u));
+    margin-top: calc(73 * var(--u));
+    padding: calc(27 * var(--u));
+    background: #f7f7f5;
+    border: 1px solid #e0dfda;
+    border-radius: calc(24 * var(--u));
+    text-align: left;
+}
+
+.lp-dots {
+    display: flex;
+    gap: calc(11 * var(--u));
+    margin-bottom: calc(24 * var(--u));
+}
+
+.lp-dots span {
+    width: calc(16 * var(--u));
+    height: calc(16 * var(--u));
+    border-radius: 50%;
+    background: #e59a9a;
+}
+
+.lp-dots span:nth-child(2) { background: #f0c980; }
+.lp-dots span:nth-child(3) { background: #abdfca; }
+
+.lp-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: calc(18 * var(--u));
+}
+
+.lp-stat,
+.lp-bars {
+    background: #fff;
+    border: 1px solid #e0dfda;
+    border-radius: calc(16 * var(--u));
+}
+
+.lp-stat {
+    min-height: calc(153 * var(--u));
+    padding: calc(21 * var(--u)) calc(26 * var(--u));
+}
+
+.lp-stat-label {
+    color: #999;
+    font-size: calc(19 * var(--u));
+    line-height: calc(28 * var(--u));
+}
+
+.lp-stat-value {
+    color: #121212;
+    font-size: calc(33 * var(--u));
+    font-weight: 600;
+    line-height: calc(48 * var(--u));
+    margin-top: calc(5 * var(--u));
+}
+
+.lp-stat-note {
+    color: #aaa;
+    font-size: calc(19 * var(--u));
+    line-height: calc(28 * var(--u));
+}
+
+.lp-stat-note.is-up { color: #d9534f; }
+.lp-stat-note.is-good { color: var(--green); }
+
+.lp-bars {
+    margin-top: calc(18 * var(--u));
+    padding: calc(15 * var(--u)) calc(26 * var(--u));
+}
+
+.lp-bar-row {
+    display: grid;
+    grid-template-columns: calc(74 * var(--u)) 1fr;
+    gap: calc(15 * var(--u));
+    align-items: center;
+    height: calc(41.5 * var(--u));
+}
+
+.lp-bar-label {
+    color: #666;
+    font-size: calc(20 * var(--u));
+    text-align: center;
+}
+
+.lp-bar-track {
+    height: calc(13 * var(--u));
+    background: #f0efea;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.lp-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+}
+
+.lp-bar-food { width: 72%; background: #e5a445; }
+.lp-bar-travel { width: 48%; background: #4f87d9; }
+.lp-bar-bills { width: 38%; background: #8276d6; }
+
+@media (max-width: 600px) {
+    .lp-title { font-size: 2.25rem; line-height: 1.15; }
+    .lp-subtitle, .lp-btn { font-size: 1rem; }
+    .lp-btn { height: 44px; }
+    .lp-stats { grid-template-columns: 1fr; }
+}

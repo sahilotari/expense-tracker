@@ -20,7 +20,7 @@
     </p>
     <div class="lp-actions">
         <a href="{{ url_for('register') }}" class="lp-btn">Create free account</a>
-        <a href="#how-it-works" class="lp-btn">See how it works</a>
+        <a href="#how-it-works" class="lp-btn" id="video-open" aria-haspopup="dialog">See how it works</a>
     </div>
     <div class="lp-dashboard">
         <div class="lp-dots" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -60,6 +60,21 @@
 
 <div id="how-it-works"></div>
 
+<dialog class="lp-modal" id="video-modal" aria-label="How Spendly works">
+    <div class="lp-modal-header">
+        <button type="button" class="lp-modal-close" id="video-close" aria-label="Close video">&times;</button>
+    </div>
+    <!-- To change the video, replace the ID in data-src -->
+    <div class="lp-modal-video">
+        <iframe id="video-frame"
+                data-src="https://www.youtube.com/embed/YjLF6jTyAVk"
+                title="How Spendly works"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen></iframe>
+    </div>
+</dialog>
+
 <section class="features">
     <div class="features-inner">
         <div class="feature-card">
@@ -88,4 +103,34 @@
     </div>
 </section>
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var modal = document.getElementById("video-modal");
+    var frame = document.getElementById("video-frame");
+
+    document.getElementById("video-open").addEventListener("click", function (event) {
+        event.preventDefault();
+        frame.src = frame.dataset.src;
+        modal.showModal();
+    });
+
+    document.getElementById("video-close").addEventListener("click", function () {
+        modal.close();
+    });
+
+    // A click on the backdrop targets the dialog element itself
+    modal.addEventListener("click", function (event) {
+        if (event.target === modal) modal.close();
+    });
+
+    // Fires for the close button, outside clicks and the Esc key.
+    // Removing src unloads the player, which stops playback.
+    modal.addEventListener("close", function () {
+        frame.removeAttribute("src");
+    });
+})();
+</script>
 {% endblock %}

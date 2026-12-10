@@ -39,6 +39,7 @@ spendly/
 - Route functions: one responsibility only — fetch data, render template, done
 - DB queries: always use parameterized queries (`?` placeholders) — never f-strings in SQL
 - Error handling: use `abort()` for HTTP errors, not bare `return "error string"`
+- Password hashing: always `generate_password_hash(password, method="pbkdf2:sha256")` — Werkzeug's default `scrypt` is missing from some Python builds
 
 ---
 
@@ -112,6 +113,5 @@ pytest -s
 - **Never put DB logic in route functions** — it belongs in `database/db.py`
 - **Never install new packages** mid-feature without flagging it — keep `requirements.txt` in sync
 - **Never use JS frameworks** — the frontend is intentionally vanilla
-- **`database/db.py` is currently empty** — do not assume helpers exist until the step that implements them
 - **FK enforcement is manual** — SQLite foreign keys are off by default; `get_db()` must run `PRAGMA foreign_keys = ON` on every connection
 - The app runs on **port 5001**, not the Flask default 5000 — don't change this

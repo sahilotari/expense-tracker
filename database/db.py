@@ -69,6 +69,53 @@ def get_user_by_email(email):
         ).fetchone()
 
 
+def get_user_by_id(user_id):
+    """Return the user row (id, name, email, created_at), or None."""
+    with closing(get_db()) as conn:
+        return conn.execute(
+            "SELECT id, name, email, created_at FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+
+
+# ==== SECTION A: recent transactions ====
+def get_recent_expenses(user_id, limit=10):
+    """Return this user's newest expense rows (date, description, category, amount)."""
+    with closing(get_db()) as conn:
+        return conn.execute(
+            "SELECT date, description, category, amount FROM expenses "
+            "WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT ?",
+            (user_id, limit),
+        ).fetchall()
+# ==== END SECTION A ====
+
+
+# ==== SECTION B: summary stats ====
+def get_expense_summary(user_id):
+    """Return a row with total_spent and transaction_count for this user's expenses."""
+    with closing(get_db()) as conn:
+        return conn.execute(
+            "SELECT COALESCE(SUM(amount), 0) AS total_spent, "
+            "COUNT(*) AS transaction_count "
+            "FROM expenses WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+# ==== END SECTION B ====
+
+
+# ==== SECTION C: category breakdown ====
+def get_category_totals(user_id):
+    """Return (category, amount) rows for this user, largest total first."""
+    with closing(get_db()) as conn:
+        return conn.execute(
+            "SELECT category, SUM(amount) AS amount FROM expenses "
+            "WHERE user_id = ? GROUP BY category "
+            "ORDER BY ROUND(SUM(amount), 2) DESC, category ASC",
+            (user_id,),
+        ).fetchall()
+# ==== END SECTION C ====
+
+
 def seed_db():
     """Insert the demo user and sample expenses if there are no users yet."""
     with closing(get_db()) as conn, conn:

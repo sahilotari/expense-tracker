@@ -31,22 +31,27 @@
     </section>
 
     {# 2. Summary stats #}
-    {% set top = categories|first %}
     <section class="profile-stats" aria-label="Summary">
         <div class="profile-card profile-stat">
             <span class="profile-stat-label">Total spent</span>
             <span class="profile-stat-value">{{ inr(stats.total_spent) }}</span>
-            <span class="profile-stat-hint">This month</span>
+            <span class="profile-stat-hint">All time</span>
         </div>
         <div class="profile-card profile-stat">
             <span class="profile-stat-label">Transactions</span>
             <span class="profile-stat-value">{{ stats.transaction_count }}</span>
-            <span class="profile-stat-hint">This month</span>
+            <span class="profile-stat-hint">All time</span>
         </div>
         <div class="profile-card profile-stat">
             <span class="profile-stat-label">Top category</span>
+            {% if categories %}
+            {% set top = categories[0] %}
             <span class="profile-stat-value">{{ stats.top_category }}</span>
             <span class="profile-stat-hint">{{ inr(top.amount) }} · {{ top.pct }}% of spend</span>
+            {% else %}
+            <span class="profile-stat-value">—</span>
+            <span class="profile-stat-hint">No spending yet</span>
+            {% endif %}
         </div>
     </section>
 
@@ -56,8 +61,11 @@
         <section class="profile-card profile-panel">
             <header class="profile-panel-head">
                 <h2 class="profile-panel-title">Recent transactions</h2>
+                {% if transactions %}
                 <span class="profile-panel-meta">Last {{ transactions|length }}</span>
+                {% endif %}
             </header>
+            {% if transactions %}
             <div class="profile-table-wrap">
                 <table class="profile-table">
                     <thead>
@@ -80,6 +88,9 @@
                     </tbody>
                 </table>
             </div>
+            {% else %}
+            <p class="profile-empty">No expenses yet.</p>
+            {% endif %}
         </section>
 
         {# 4. Spending by category #}
@@ -88,6 +99,7 @@
                 <h2 class="profile-panel-title">Spending by category</h2>
                 <span class="profile-panel-meta profile-num">{{ inr(stats.total_spent) }}</span>
             </header>
+            {% if categories %}
             <ul class="profile-cats">
                 {% for c in categories %}
                 <li class="profile-cat profile-cat--{{ c.name|lower }}">
@@ -101,6 +113,9 @@
                 </li>
                 {% endfor %}
             </ul>
+            {% else %}
+            <p class="profile-empty">No spending to break down yet.</p>
+            {% endif %}
         </section>
 
     </div>

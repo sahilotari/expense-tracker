@@ -19,6 +19,15 @@
     --border: #e4e1da;
     --border-soft: #eeebe4;
 
+    /* Category colours (profile badges and bars) */
+    --cat-food: var(--accent);
+    --cat-shopping: var(--accent-2);
+    --cat-transport: #5b7fa6;
+    --cat-entertainment: #8b5e83;
+    --cat-bills: #b4583a;
+    --cat-health: #3f8f86;
+    --cat-other: var(--ink-faint);
+
     --font-display: 'DM Serif Display', Georgia, serif;
     --font-body: 'DM Sans', system-ui, sans-serif;
 

@@ -1,4 +1,5 @@
 import os
+from datetime import date
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
@@ -39,6 +40,55 @@ def validate_login(email, password):
     if not email or not password:
         return "All fields are required."
     return None
+
+
+def placeholder_profile(name):
+    """Return hard-coded profile data until real queries replace it.
+
+    Amounts are INR. Transactions are newest first; categories are sorted by
+    amount, largest first, and their pct values sum to 100.
+    """
+    return {
+        "user": {
+            "name": name,
+            "email": "demo@spendly.com",
+            "member_since": date(2026, 3, 14),
+        },
+        "stats": {
+            "total_spent": 10000.00,
+            "transaction_count": 8,
+            "top_category": "Shopping",
+        },
+        "transactions": [
+            {"date": date(2026, 12, 10), "description": "Weekly groceries", "category": "Food", "amount": 1850.00},
+            {"date": date(2026, 12, 9), "description": "Movie tickets", "category": "Entertainment", "amount": 800.00},
+            {"date": date(2026, 12, 7), "description": "Running shoes", "category": "Shopping", "amount": 2400.00},
+            {"date": date(2026, 12, 5), "description": "Cab to airport", "category": "Transport", "amount": 1300.00},
+            {"date": date(2026, 12, 4), "description": "Lunch thali", "category": "Food", "amount": 250.00},
+            {"date": date(2026, 12, 3), "description": "Pharmacy", "category": "Health", "amount": 1200.00},
+            {"date": date(2026, 12, 2), "description": "Courier charges", "category": "Other", "amount": 400.00},
+            {"date": date(2026, 12, 1), "description": "Electricity bill", "category": "Bills", "amount": 1800.00},
+        ],
+        "categories": [
+            {"name": "Shopping", "amount": 2400.00, "pct": 24},
+            {"name": "Food", "amount": 2100.00, "pct": 21},
+            {"name": "Bills", "amount": 1800.00, "pct": 18},
+            {"name": "Transport", "amount": 1300.00, "pct": 13},
+            {"name": "Health", "amount": 1200.00, "pct": 12},
+            {"name": "Entertainment", "amount": 800.00, "pct": 8},
+            {"name": "Other", "amount": 400.00, "pct": 4},
+        ],
+    }
+
+
+@app.template_filter("initials")
+def initials(name):
+    """'Demo User' -> 'DU'; 'Sahil' -> 'S'; blank -> '?'."""
+    parts = (name or "").split()
+    if not parts:
+        return "?"
+    letters = parts[0][0] + (parts[-1][0] if len(parts) > 1 else "")
+    return letters.upper()
 
 
 # ------------------------------------------------------------------ #
@@ -116,13 +166,16 @@ def privacy():
     return render_template("privacy.html")
 
 
+@app.route("/profile")
+def profile():
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+    return render_template("profile.html", **placeholder_profile(session.get("user_name", "")))
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/profile")
-def profile():
-    return "Profile page — coming in Step 4"
 
 
 @app.route("/expenses/add")

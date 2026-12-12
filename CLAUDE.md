@@ -18,7 +18,8 @@ spendly/
 ├── static/
 │   ├── css/
 │   │   ├── style.css       # Global styles
-│   │   └── landing.css     # Landing-page-only styles
+│   │   ├── landing.css     # Landing-page-only styles
+│   │   └── profile.css     # Profile-page-only styles
 │   └── js/
 │       └── main.js         # Vanilla JS only
 └── requirements.txt
@@ -99,12 +100,12 @@ pytest -s
 | `GET /login` | Implemented — renders `login.html` |
 | `POST /login` | Implemented — validates, checks password with `check_password_hash()`, sets `session["user_id"]`/`session["user_name"]`, redirects to `/profile` |
 | `GET /logout` | Implemented — clears session, flashes, redirects to `/login` |
-
-`/login` and `/register` (GET and POST) are guest-only: signed-in users are redirected to `/profile` via `redirect_if_signed_in()`.
-| `GET /profile` | Stub — Step 4 |
+| `GET /profile` | Implemented (design, placeholder data) — guests redirected to `/login`; renders `profile.html` with `placeholder_profile()` data |
 | `GET /expenses/add` | Stub — Step 7 |
 | `GET /expenses/<id>/edit` | Stub — Step 8 |
 | `GET /expenses/<id>/delete` | Stub — Step 9 |
+
+`/login` and `/register` (GET and POST) are guest-only: signed-in users are redirected to `/profile` via `redirect_if_signed_in()`.
 
 **Do not implement a stub route unless the active task explicitly targets that step.**
 

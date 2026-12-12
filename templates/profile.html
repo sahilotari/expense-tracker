@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Profile — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% macro inr(x) %}{{ "₹{:,.2f}".format(x) }}{% endmacro %}
+
+{% block content %}
+<div class="profile-page">
+
+    {# 1. User info card #}
+    <section class="profile-card profile-user" aria-label="Account">
+        <div class="profile-avatar" aria-hidden="true">{{ user.name|initials }}</div>
+        <div class="profile-user-body">
+            <span class="hero-badge profile-user-badge">Your account</span>
+            <h1 class="profile-name">{{ user.name }}</h1>
+            <dl class="profile-meta">
+                <div>
+                    <dt>Email</dt>
+                    <dd>{{ user.email }}</dd>
+                </div>
+                <div>
+                    <dt>Member since</dt>
+                    <dd><time datetime="{{ user.member_since.isoformat() }}">{{ user.member_since.strftime('%B %Y') }}</time></dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+
+    {# 2. Summary stats #}
+    {% set top = categories|first %}
+    <section class="profile-stats" aria-label="Summary">
+        <div class="profile-card profile-stat">
+            <span class="profile-stat-label">Total spent</span>
+            <span class="profile-stat-value">{{ inr(stats.total_spent) }}</span>
+            <span class="profile-stat-hint">This month</span>
+        </div>
+        <div class="profile-card profile-stat">
+            <span class="profile-stat-label">Transactions</span>
+            <span class="profile-stat-value">{{ stats.transaction_count }}</span>
+            <span class="profile-stat-hint">This month</span>
+        </div>
+        <div class="profile-card profile-stat">
+            <span class="profile-stat-label">Top category</span>
+            <span class="profile-stat-value">{{ stats.top_category }}</span>
+            <span class="profile-stat-hint">{{ inr(top.amount) }} · {{ top.pct }}% of spend</span>
+        </div>
+    </section>
+
+    <div class="profile-grid">
+
+        {# 3. Recent transactions #}
+        <section class="profile-card profile-panel">
+            <header class="profile-panel-head">
+                <h2 class="profile-panel-title">Recent transactions</h2>
+                <span class="profile-panel-meta">Last {{ transactions|length }}</span>
+            </header>
+            <div class="profile-table-wrap">
+                <table class="profile-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Description</th>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="profile-num">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in transactions %}
+                        <tr>
+                            <td class="profile-date"><time datetime="{{ t.date.isoformat() }}">{{ t.date.strftime('%d %b %Y') }}</time></td>
+                            <td>{{ t.description }}</td>
+                            <td><span class="profile-badge profile-cat--{{ t.category|lower }}">{{ t.category }}</span></td>
+                            <td class="profile-num">{{ inr(t.amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {# 4. Spending by category #}
+        <section class="profile-card profile-panel">
+            <header class="profile-panel-head">
+                <h2 class="profile-panel-title">Spending by category</h2>
+                <span class="profile-panel-meta profile-num">{{ inr(stats.total_spent) }}</span>
+            </header>
+            <ul class="profile-cats">
+                {% for c in categories %}
+                <li class="profile-cat profile-cat--{{ c.name|lower }}">
+                    <div class="profile-cat-head">
+                        <span class="profile-cat-name">{{ c.name }}</span>
+                        <span class="profile-cat-amt profile-num">{{ inr(c.amount) }}<span class="profile-cat-pct">{{ c.pct }}%</span></span>
+                    </div>
+                    <div class="profile-bar-track" aria-hidden="true">
+                        <div class="profile-bar" style="width: {{ c.pct }}%"></div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+
+    </div>
+</div>
+{% endblock %}

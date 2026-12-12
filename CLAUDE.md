@@ -7,23 +7,6 @@ Spendly is a lightweight personal expense tracker built with Flask and SQLite.
 ---
 
 ## Architecture
-```
-spendly/
-├── app.py              # All routes — single file, no blueprints
-├── database/
-│   └── db.py           # SQLite helpers: get_db(), init_db(), seed_db(), create_user(), get_user_by_email()
-├── templates/
-│   ├── base.html       # Shared layout — all templates must extend this
-│   └── *.html          # One template per page
-├── static/
-│   ├── css/
-│   │   ├── style.css       # Global styles
-│   │   ├── landing.css     # Landing-page-only styles
-│   │   └── profile.css     # Profile-page-only styles
-│   └── js/
-│       └── main.js         # Vanilla JS only
-└── requirements.txt
-```
 
 **Where things belong:**
 - New routes → `app.py` only, no blueprints
@@ -35,7 +18,6 @@ spendly/
 
 ## Code style
 
-- Python: PEP 8, snake_case for all variables and functions
 - Templates: Jinja2 with `url_for()` for every internal link — never hardcode URLs
 - Route functions: one responsibility only — fetch data, render template, done
 - DB queries: always use parameterized queries (`?` placeholders) — never f-strings in SQL
@@ -57,53 +39,17 @@ spendly/
 ## Subagent Policy
 - Always use a builtin explore subagent for codebase exploration 
   before implementing any new feature
-- Always use a subagent to verify test results 
-  after any implementation
+- Always use the `verifier` subagent (`.claude/agents/verifier.md`, runs on Sonnet)
+  to verify test results after any implementation
 - When asked to plan, delegate codebase research 
   to a subagent before presenting the plan
 - always use a builtin plan subagent in plan mode
 
 ---
 
-## Commands
-```bash
-# Setup
-python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+## Stub routes
 
-# Run dev server (port 5001)
-python app.py
-
-# Run all tests
-pytest
-
-# Run a specific test file
-pytest tests/test_foo.py
-
-# Run a specific test by name
-pytest -k "test_name"
-
-# Run tests with output visible
-pytest -s
-```
-
----
-
-## Implemented vs stub routes
-
-| Route | Status |
-|---|---|
-| `GET /` | Implemented — renders `landing.html` |
-| `GET /register` | Implemented — renders `register.html` |
-| `POST /register` | Implemented — validates, creates user via `create_user()`, flashes, redirects to `/login` |
-| `GET /login` | Implemented — renders `login.html` |
-| `POST /login` | Implemented — validates, checks password with `check_password_hash()`, sets `session["user_id"]`/`session["user_name"]`, redirects to `/profile` |
-| `GET /logout` | Implemented — clears session, flashes, redirects to `/login` |
-| `GET /profile` | Implemented (design, placeholder data) — guests redirected to `/login`; renders `profile.html` with `placeholder_profile()` data |
-| `GET /expenses/add` | Stub — Step 7 |
-| `GET /expenses/<id>/edit` | Stub — Step 8 |
-| `GET /expenses/<id>/delete` | Stub — Step 9 |
+Stub routes — `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8), `/expenses/<id>/delete` (Step 9). All other routes in `app.py` are implemented.
 
 `/login` and `/register` (GET and POST) are guest-only: signed-in users are redirected to `/profile` via `redirect_if_signed_in()`.
 

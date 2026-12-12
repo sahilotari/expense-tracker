@@ -4,7 +4,17 @@ from datetime import date
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
-from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
+from database.db import (
+    create_user,
+    get_category_totals,
+    get_db,
+    get_expense_summary,
+    get_recent_expenses,
+    get_user_by_email,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
 # The fallback is for local development only; set SECRET_KEY in production.
@@ -42,42 +52,79 @@ def validate_login(email, password):
     return None
 
 
-def placeholder_profile(name):
-    """Return hard-coded profile data until real queries replace it.
+# ==== SECTION A: recent transactions ====
+def load_recent_transactions(user_id):
+    """Return up to 10 of the user's newest expenses as template-ready dicts."""
+    return [
+        {
+            "date": date.fromisoformat(row["date"]),
+            "description": row["description"],
+            "category": row["category"],
+            "amount": float(row["amount"]),
+        }
+        for row in get_recent_expenses(user_id)
+    ]
+# ==== END SECTION A ====
 
-    Amounts are INR. Transactions are newest first; categories are sorted by
-    amount, largest first, and their pct values sum to 100.
-    """
+
+# ==== SECTION B: summary stats ====
+def load_summary_stats(user_id):
+    """Return total spent and transaction count for the profile stats cards."""
+    row = get_expense_summary(user_id)
+    return {
+        "total_spent": round(float(row["total_spent"]), 2),
+        "transaction_count": int(row["transaction_count"]),
+    }
+# ==== END SECTION B ====
+
+
+# ==== SECTION C: category breakdown ====
+def _whole_percentages(cents):
+    """Split 100 across integer amounts (largest-remainder method)."""
+    total = sum(cents)
+    if total <= 0:
+        return [0] * len(cents)
+    parts = [divmod(c * 100, total) for c in cents]
+    pcts = [floor for floor, _ in parts]
+    leftover = 100 - sum(pcts)
+    by_remainder = sorted(range(len(parts)), key=lambda i: parts[i][1], reverse=True)
+    for i in by_remainder[:leftover]:
+        pcts[i] += 1
+    return pcts
+
+
+def load_category_breakdown(user_id):
+    """Return per-category totals with whole percentages summing to 100."""
+    rows = get_category_totals(user_id)
+    cents = [round(float(row["amount"]) * 100) for row in rows]
+    pcts = _whole_percentages(cents)
+    return [
+        {"name": row["category"], "amount": round(float(row["amount"]), 2), "pct": pct}
+        for row, pct in zip(rows, pcts)
+    ]
+# ==== END SECTION C ====
+
+
+def build_profile(user_id):
+    """Return the profile page data for this user, or None if they no longer exist."""
+    user = get_user_by_id(user_id)
+    if user is None:
+        return None
+
+    categories = load_category_breakdown(user_id)
+    stats = load_summary_stats(user_id)
+    stats["top_category"] = categories[0]["name"] if categories else None
+
     return {
         "user": {
-            "name": name,
-            "email": "demo@spendly.com",
-            "member_since": date(2026, 3, 14),
+            "name": user["name"],
+            "email": user["email"],
+            # created_at is "YYYY-MM-DD HH:MM:SS"; keep the date part.
+            "member_since": date.fromisoformat(user["created_at"][:10]),
         },
-        "stats": {
-            "total_spent": 10000.00,
-            "transaction_count": 8,
-            "top_category": "Shopping",
-        },
-        "transactions": [
-            {"date": date(2026, 12, 10), "description": "Weekly groceries", "category": "Food", "amount": 1850.00},
-            {"date": date(2026, 12, 9), "description": "Movie tickets", "category": "Entertainment", "amount": 800.00},
-            {"date": date(2026, 12, 7), "description": "Running shoes", "category": "Shopping", "amount": 2400.00},
-            {"date": date(2026, 12, 5), "description": "Cab to airport", "category": "Transport", "amount": 1300.00},
-            {"date": date(2026, 12, 4), "description": "Lunch thali", "category": "Food", "amount": 250.00},
-            {"date": date(2026, 12, 3), "description": "Pharmacy", "category": "Health", "amount": 1200.00},
-            {"date": date(2026, 12, 2), "description": "Courier charges", "category": "Other", "amount": 400.00},
-            {"date": date(2026, 12, 1), "description": "Electricity bill", "category": "Bills", "amount": 1800.00},
-        ],
-        "categories": [
-            {"name": "Shopping", "amount": 2400.00, "pct": 24},
-            {"name": "Food", "amount": 2100.00, "pct": 21},
-            {"name": "Bills", "amount": 1800.00, "pct": 18},
-            {"name": "Transport", "amount": 1300.00, "pct": 13},
-            {"name": "Health", "amount": 1200.00, "pct": 12},
-            {"name": "Entertainment", "amount": 800.00, "pct": 8},
-            {"name": "Other", "amount": 400.00, "pct": 4},
-        ],
+        "stats": stats,
+        "transactions": load_recent_transactions(user_id),
+        "categories": categories,
     }
 
 
@@ -170,7 +217,12 @@ def privacy():
 def profile():
     if not session.get("user_id"):
         return redirect(url_for("login"))
-    return render_template("profile.html", **placeholder_profile(session.get("user_name", "")))
+    data = build_profile(session["user_id"])
+    if data is None:
+        # Stale session: the user row is gone.
+        session.clear()
+        return redirect(url_for("login"))
+    return render_template("profile.html", **data)
 
 
 # ------------------------------------------------------------------ #

@@ -327,3 +327,11 @@
         flex-direction: column;
     }
 }
+
+/* Empty states (user with no expenses) */
+.profile-empty {
+    padding: 1.5rem 0;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+}

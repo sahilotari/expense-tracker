@@ -79,39 +79,56 @@ def get_user_by_id(user_id):
 
 
 # ==== SECTION A: recent transactions ====
-def get_recent_expenses(user_id, limit=10):
-    """Return this user's newest expense rows (date, description, category, amount)."""
+def get_recent_expenses(user_id, limit=10, start=None, end=None):
+    """Return this user's newest expense rows (date, description, category, amount).
+
+    start / end are optional inclusive ISO date bounds ("YYYY-MM-DD").
+    """
     with closing(get_db()) as conn:
         return conn.execute(
             "SELECT date, description, category, amount FROM expenses "
-            "WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT ?",
-            (user_id, limit),
+            "WHERE user_id = ? "
+            "AND (? IS NULL OR date >= ?) "
+            "AND (? IS NULL OR date <= ?) "
+            "ORDER BY date DESC, id DESC LIMIT ?",
+            (user_id, start, start, end, end, limit),
         ).fetchall()
 # ==== END SECTION A ====
 
 
 # ==== SECTION B: summary stats ====
-def get_expense_summary(user_id):
-    """Return a row with total_spent and transaction_count for this user's expenses."""
+def get_expense_summary(user_id, start=None, end=None):
+    """Return a row with total_spent and transaction_count for this user's expenses.
+
+    start / end are optional inclusive ISO date bounds ("YYYY-MM-DD").
+    """
     with closing(get_db()) as conn:
         return conn.execute(
             "SELECT COALESCE(SUM(amount), 0) AS total_spent, "
             "COUNT(*) AS transaction_count "
-            "FROM expenses WHERE user_id = ?",
-            (user_id,),
+            "FROM expenses WHERE user_id = ? "
+            "AND (? IS NULL OR date >= ?) "
+            "AND (? IS NULL OR date <= ?)",
+            (user_id, start, start, end, end),
         ).fetchone()
 # ==== END SECTION B ====
 
 
 # ==== SECTION C: category breakdown ====
-def get_category_totals(user_id):
-    """Return (category, amount) rows for this user, largest total first."""
+def get_category_totals(user_id, start=None, end=None):
+    """Return (category, amount) rows for this user, largest total first.
+
+    start / end are optional inclusive ISO date bounds ("YYYY-MM-DD").
+    """
     with closing(get_db()) as conn:
         return conn.execute(
             "SELECT category, SUM(amount) AS amount FROM expenses "
-            "WHERE user_id = ? GROUP BY category "
+            "WHERE user_id = ? "
+            "AND (? IS NULL OR date >= ?) "
+            "AND (? IS NULL OR date <= ?) "
+            "GROUP BY category "
             "ORDER BY ROUND(SUM(amount), 2) DESC, category ASC",
-            (user_id,),
+            (user_id, start, start, end, end),
         ).fetchall()
 # ==== END SECTION C ====
 

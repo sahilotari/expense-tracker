@@ -1,5 +1,6 @@
 import os
-from datetime import date
+from calendar import monthrange
+from datetime import date, timedelta
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
@@ -53,8 +54,8 @@ def validate_login(email, password):
 
 
 # ==== SECTION A: recent transactions ====
-def load_recent_transactions(user_id):
-    """Return up to 10 of the user's newest expenses as template-ready dicts."""
+def load_recent_transactions(user_id, start=None, end=None):
+    """Return up to 10 of the user's newest expenses in range as template-ready dicts."""
     return [
         {
             "date": date.fromisoformat(row["date"]),
@@ -62,15 +63,15 @@ def load_recent_transactions(user_id):
             "category": row["category"],
             "amount": float(row["amount"]),
         }
-        for row in get_recent_expenses(user_id)
+        for row in get_recent_expenses(user_id, start=start, end=end)
     ]
 # ==== END SECTION A ====
 
 
 # ==== SECTION B: summary stats ====
-def load_summary_stats(user_id):
+def load_summary_stats(user_id, start=None, end=None):
     """Return total spent and transaction count for the profile stats cards."""
-    row = get_expense_summary(user_id)
+    row = get_expense_summary(user_id, start=start, end=end)
     return {
         "total_spent": round(float(row["total_spent"]), 2),
         "transaction_count": int(row["transaction_count"]),
@@ -93,9 +94,9 @@ def _whole_percentages(cents):
     return pcts
 
 
-def load_category_breakdown(user_id):
+def load_category_breakdown(user_id, start=None, end=None):
     """Return per-category totals with whole percentages summing to 100."""
-    rows = get_category_totals(user_id)
+    rows = get_category_totals(user_id, start=start, end=end)
     cents = [round(float(row["amount"]) * 100) for row in rows]
     pcts = _whole_percentages(cents)
     return [
@@ -105,14 +106,107 @@ def load_category_breakdown(user_id):
 # ==== END SECTION C ====
 
 
-def build_profile(user_id):
-    """Return the profile page data for this user, or None if they no longer exist."""
+# ==== SECTION D: date filter ====
+DATE_LABEL_FORMAT = "%d %b %Y"
+
+
+def _iso_or_none(value):
+    """Return a date as "YYYY-MM-DD", or None for None."""
+    return value.isoformat() if value else None
+
+
+def _months_ago(today, months):
+    """Same day `months` calendar months earlier, clamped to that month's last day."""
+    year, month0 = divmod(today.year * 12 + today.month - 1 - months, 12)
+    month = month0 + 1
+    return date(year, month, min(today.day, monthrange(year, month)[1]))
+
+
+def date_presets(today):
+    """Return the filter presets as dicts with key, label and ISO start/end (or None).
+
+    Order matters: when two presets have the same bounds, the first one is active.
+    """
+    starts = [
+        ("month", "This month", today.replace(day=1)),
+        ("30d", "Last 30 days", today - timedelta(days=29)),
+        ("3m", "Last 3 months", _months_ago(today, 3)),
+        ("6m", "Last 6 months", _months_ago(today, 6)),
+    ]
+    today_iso = today.isoformat()
+    return [
+        {"key": "all", "label": "All time", "start": None, "end": None},
+        *(
+            {"key": key, "label": label, "start": start.isoformat(), "end": today_iso}
+            for key, label, start in starts
+        ),
+    ]
+
+
+def _parse_iso(value):
+    """Return a date for an ISO date string, or None if it is blank or invalid."""
+    value = (value or "").strip()
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _range_label(start, end):
+    """Human-readable label for a custom range."""
+    if start and end:
+        return f"{start:{DATE_LABEL_FORMAT}} – {end:{DATE_LABEL_FORMAT}}"
+    if start:
+        return f"From {start:{DATE_LABEL_FORMAT}}"
+    return f"Until {end:{DATE_LABEL_FORMAT}}"
+
+
+def parse_date_range(args, presets):
+    """Read ?start=&end= into the active period; invalid dates are ignored.
+
+    `presets` is the list from date_presets(). Returns start/end (date or None)
+    to filter by, start_value/end_value to refill the form, plus label, preset
+    key (None for custom), error and filtered.
+    """
+    entered_start, entered_end = _parse_iso(args.get("start")), _parse_iso(args.get("end"))
+
+    error = None
+    start, end = entered_start, entered_end
+    if start and end and start > end:
+        error = "Start date must be on or before end date."
+        start = end = None
+
+    bounds = (_iso_or_none(start), _iso_or_none(end))
+    # Presets are checked in order, so "This month" wins over "Last 30 days".
+    preset = next((p for p in presets if (p["start"], p["end"]) == bounds), None)
+
+    return {
+        "start": start,
+        "end": end,
+        "start_value": _iso_or_none(entered_start) or "",
+        "end_value": _iso_or_none(entered_end) or "",
+        "error": error,
+        "filtered": start is not None or end is not None,
+        "preset": preset["key"] if preset else None,
+        "label": preset["label"] if preset else _range_label(start, end),
+    }
+# ==== END SECTION D ====
+
+
+def build_profile(user_id, start=None, end=None):
+    """Return the profile page data for this user, or None if they no longer exist.
+
+    start / end (dates or None) limit the expense figures; the user card is unfiltered.
+    """
     user = get_user_by_id(user_id)
     if user is None:
         return None
 
-    categories = load_category_breakdown(user_id)
-    stats = load_summary_stats(user_id)
+    bounds = {"start": _iso_or_none(start), "end": _iso_or_none(end)}
+    categories = load_category_breakdown(user_id, **bounds)
+    stats = load_summary_stats(user_id, **bounds)
     stats["top_category"] = categories[0]["name"] if categories else None
 
     return {
@@ -123,7 +217,7 @@ def build_profile(user_id):
             "member_since": date.fromisoformat(user["created_at"][:10]),
         },
         "stats": stats,
-        "transactions": load_recent_transactions(user_id),
+        "transactions": load_recent_transactions(user_id, **bounds),
         "categories": categories,
     }
 
@@ -217,12 +311,16 @@ def privacy():
 def profile():
     if not session.get("user_id"):
         return redirect(url_for("login"))
-    data = build_profile(session["user_id"])
+    presets = date_presets(date.today())
+    period = parse_date_range(request.args, presets)
+    data = build_profile(session["user_id"], period["start"], period["end"])
     if data is None:
         # Stale session: the user row is gone.
         session.clear()
         return redirect(url_for("login"))
-    return render_template("profile.html", **data)
+    return render_template(
+        "profile.html", **data, period=period, presets=presets
+    )
 
 
 # ------------------------------------------------------------------ #

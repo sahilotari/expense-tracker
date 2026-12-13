@@ -30,17 +30,43 @@
         </div>
     </section>
 
-    {# 2. Summary stats #}
+    {# 2. Date filter #}
+    <section class="profile-card profile-filter" aria-label="Date range">
+        <nav class="profile-presets" aria-label="Date presets">
+            {% for p in presets %}
+            {% set active = p.key == period.preset %}
+            <a href="{{ url_for('profile', start=p.start, end=p.end) }}"
+               class="profile-preset{% if active %} is-active{% endif %}"
+               {% if active %}aria-current="page"{% endif %}>{{ p.label }}</a>
+            {% endfor %}
+        </nav>
+        <form class="profile-filter-form" method="get" action="{{ url_for('profile') }}">
+            <div class="profile-filter-range">
+                <input class="form-input" type="date" name="start" aria-label="Start date" value="{{ period.start_value }}">
+                <span class="profile-filter-to" aria-hidden="true">to</span>
+                <input class="form-input" type="date" name="end" aria-label="End date" value="{{ period.end_value }}">
+            </div>
+            <button type="submit" class="btn-primary">Apply</button>
+            {% if period.filtered %}
+            <a class="btn-ghost" href="{{ url_for('profile') }}">Clear</a>
+            {% endif %}
+        </form>
+        {% if period.error %}
+        <p class="profile-filter-error" role="alert">{{ period.error }}</p>
+        {% endif %}
+    </section>
+
+    {# 3. Summary stats #}
     <section class="profile-stats" aria-label="Summary">
         <div class="profile-card profile-stat">
             <span class="profile-stat-label">Total spent</span>
             <span class="profile-stat-value">{{ inr(stats.total_spent) }}</span>
-            <span class="profile-stat-hint">All time</span>
+            <span class="profile-stat-hint">{{ period.label }}</span>
         </div>
         <div class="profile-card profile-stat">
             <span class="profile-stat-label">Transactions</span>
             <span class="profile-stat-value">{{ stats.transaction_count }}</span>
-            <span class="profile-stat-hint">All time</span>
+            <span class="profile-stat-hint">{{ period.label }}</span>
         </div>
         <div class="profile-card profile-stat">
             <span class="profile-stat-label">Top category</span>
@@ -50,14 +76,14 @@
             <span class="profile-stat-hint">{{ inr(top.amount) }} · {{ top.pct }}% of spend</span>
             {% else %}
             <span class="profile-stat-value">—</span>
-            <span class="profile-stat-hint">No spending yet</span>
+            <span class="profile-stat-hint">{{ period.label if period.filtered else "No spending yet" }}</span>
             {% endif %}
         </div>
     </section>
 
     <div class="profile-grid">
 
-        {# 3. Recent transactions #}
+        {# 4. Recent transactions #}
         <section class="profile-card profile-panel">
             <header class="profile-panel-head">
                 <h2 class="profile-panel-title">Recent transactions</h2>
@@ -89,11 +115,11 @@
                 </table>
             </div>
             {% else %}
-            <p class="profile-empty">No expenses yet.</p>
+            <p class="profile-empty">{{ "No expenses in this period." if period.filtered else "No expenses yet." }}</p>
             {% endif %}
         </section>
 
-        {# 4. Spending by category #}
+        {# 5. Spending by category #}
         <section class="profile-card profile-panel">
             <header class="profile-panel-head">
                 <h2 class="profile-panel-title">Spending by category</h2>
@@ -114,7 +140,7 @@
                 {% endfor %}
             </ul>
             {% else %}
-            <p class="profile-empty">No spending to break down yet.</p>
+            <p class="profile-empty">{{ "No expenses in this period." if period.filtered else "No spending to break down yet." }}</p>
             {% endif %}
         </section>
 

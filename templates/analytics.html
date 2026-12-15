@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/analytics.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="coming-soon">
+    <div class="coming-soon-card">
+        <span class="coming-soon-badge">Coming soon</span>
+        <h1 class="coming-soon-title">A new feature is on the way.</h1>
+        <p class="coming-soon-text">Your Spendly account is ready as usual.</p>
+        <a href="{{ url_for('profile') }}" class="btn-primary coming-soon-action">Back to your account</a>
+    </div>
+</section>
+{% endblock %}

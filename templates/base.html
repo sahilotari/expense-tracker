@@ -20,6 +20,10 @@
             </a>
             <div class="nav-links">
                 {% if session.user_id %}
+                {% set analytics_active = request.endpoint == 'analytics' %}
+                <a href="{{ url_for('analytics') }}"
+                   class="nav-link{% if analytics_active %} is-active{% endif %}"
+                   {% if analytics_active %}aria-current="page"{% endif %}>Analytics</a>
                 <span class="nav-user">{{ session.user_name }}</span>
                 <a href="{{ url_for('logout') }}" class="nav-cta">Sign out</a>
                 {% else %}

@@ -1,0 +1,61 @@
+/* ------------------------------------------------------------------ */
+/* Analytics — coming soon page                                        */
+/* ------------------------------------------------------------------ */
+
+.coming-soon {
+    min-height: calc(100vh - 60px - 100px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 2rem 2.4rem;
+}
+
+.coming-soon-card {
+    width: 100%;
+    max-width: 760px;
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 3rem 3.375rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.375rem;
+    text-align: center;
+}
+
+.coming-soon-badge {
+    background: var(--accent-light);
+    color: var(--accent);
+    border-radius: var(--radius-lg);
+    padding: 0.5rem 0.875rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.coming-soon-title {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 3rem;
+    line-height: 3.5rem;
+    color: var(--ink);
+}
+
+.coming-soon-text {
+    font-size: 1.0625rem;
+    line-height: 1.625rem;
+    color: var(--ink-soft);
+}
+
+.coming-soon-action {
+    padding: 0.95rem 1.25rem;
+    font-size: 0.875rem;
+}
+
+@media (max-width: 600px) {
+    .coming-soon { padding: 2rem 1rem; }
+    .coming-soon-card { padding: 2.25rem 1.5rem; }
+    .coming-soon-title { font-size: 2.25rem; line-height: 2.75rem; }
+}

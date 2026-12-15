@@ -1023,13 +1023,6 @@ class TestDateFilterIntegration:
 # --------------------------------------------------------------------------- #
 
 class TestOtherStubsUntouched:
-    def test_edit_route_is_still_a_stub(self, flask_app, alice):
-        resp = alice.get(route(flask_app, "edit_expense", id=1))
-        assert resp.status_code == 200
-        body = resp.get_data(as_text=True)
-        assert "Step 8" in body, "edit must still be the Step 8 placeholder"
-        assert 'name="amount"' not in body
-
     def test_delete_route_is_still_a_stub(self, flask_app, alice):
         resp = alice.get(route(flask_app, "delete_expense", id=1))
         assert resp.status_code == 200

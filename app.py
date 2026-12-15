@@ -4,7 +4,16 @@ from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Flask,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from werkzeug.security import check_password_hash
 
 from database.db import (
@@ -12,12 +21,14 @@ from database.db import (
     create_user,
     get_category_totals,
     get_db,
+    get_expense,
     get_expense_summary,
     get_recent_expenses,
     get_user_by_email,
     get_user_by_id,
     init_db,
     seed_db,
+    update_expense,
 )
 
 app = Flask(__name__)
@@ -73,6 +84,7 @@ def load_recent_transactions(user_id, start=None, end=None):
     """Return up to 10 of the user's newest expenses in range as template-ready dicts."""
     return [
         {
+            "id": row["id"],
             "date": date.fromisoformat(row["date"]),
             "description": row["description"],
             "category": row["category"],
@@ -297,6 +309,16 @@ def validate_expense(form, today):
         "expense_date": expense_date.isoformat(),
         "description": description or None,
     }, None
+
+
+def expense_form_values(row):
+    """Turn a saved expense row into the form dict the expense form expects."""
+    return {
+        "amount": f"{float(row['amount']):.2f}",
+        "category": row["category"],
+        "date": row["date"],
+        "description": row["description"] or "",
+    }
 # ==== END SECTION E ====
 
 
@@ -464,14 +486,43 @@ def add_expense():
     )
 
 
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
+def edit_expense(id):
+    if response := redirect_if_guest():
+        return response
+    user_id = session["user_id"]
+    # Missing and other users' expenses look the same: 404, checked before validation.
+    expense = get_expense(id, user_id)
+    if expense is None:
+        abort(404)
+    today = date.today()
+    form, error = expense_form_values(expense), None
+
+    if request.method == "POST":
+        form = request.form
+        cleaned, error = validate_expense(form, today)
+        if error is None:
+            if not update_expense(id, user_id, **cleaned):
+                # Deleted between the lookup and the update.
+                abort(404)
+            flash("Expense updated.")
+            return redirect(url_for("profile"))
+
+    return render_template(
+        "edit_expense.html",
+        form=form,
+        error=error,
+        expense_id=id,
+        categories=CATEGORIES,
+        today=today.isoformat(),
+        amount_max=AMOUNT_MAX,
+        description_max=DESCRIPTION_MAX,
+    )
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-
-@app.route("/expenses/<int:id>/edit")
-def edit_expense(id):
-    return "Edit expense — coming in Step 8"
 
 
 @app.route("/expenses/<int:id>/delete")

@@ -95,15 +95,39 @@ def create_expense(user_id, amount, category, expense_date, description):
         return None
 
 
+def get_expense(expense_id, user_id):
+    """Return the expense row if it exists and belongs to this user, else None."""
+    with closing(get_db()) as conn:
+        return conn.execute(
+            "SELECT id, amount, category, date, description FROM expenses "
+            "WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        ).fetchone()
+
+
+def update_expense(expense_id, user_id, amount, category, expense_date, description):
+    """Update one of this user's expenses. Return True if a row was updated.
+
+    Arguments match create_expense(); a missing or foreign expense returns False.
+    """
+    with closing(get_db()) as conn, conn:
+        cur = conn.execute(
+            "UPDATE expenses SET amount = ?, category = ?, date = ?, description = ? "
+            "WHERE id = ? AND user_id = ?",
+            (amount, category, expense_date, description, expense_id, user_id),
+        )
+        return cur.rowcount == 1
+
+
 # ==== SECTION A: recent transactions ====
 def get_recent_expenses(user_id, limit=10, start=None, end=None):
-    """Return this user's newest expense rows (date, description, category, amount).
+    """Return this user's newest expense rows (id, date, description, category, amount).
 
     start / end are optional inclusive ISO date bounds ("YYYY-MM-DD").
     """
     with closing(get_db()) as conn:
         return conn.execute(
-            "SELECT date, description, category, amount FROM expenses "
+            "SELECT id, date, description, category, amount FROM expenses "
             "WHERE user_id = ? "
             "AND (? IS NULL OR date >= ?) "
             "AND (? IS NULL OR date <= ?) "

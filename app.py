@@ -1,11 +1,14 @@
 import os
+import re
 from calendar import monthrange
 from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 from database.db import (
+    create_expense,
     create_user,
     get_category_totals,
     get_db,
@@ -20,6 +23,11 @@ from database.db import (
 app = Flask(__name__)
 # The fallback is for local development only; set SECRET_KEY in production.
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-insecure-secret-key")
+# Explicit rather than relying on browser defaults: blocks most cross-site POSTs.
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+# The app only accepts small forms; reject oversized request bodies early (413).
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
 
 with app.app_context():
     init_db()
@@ -43,6 +51,13 @@ def redirect_if_signed_in():
     """Send signed-in users away from guest-only pages; None for guests."""
     if session.get("user_id"):
         return redirect(url_for("profile"))
+    return None
+
+
+def redirect_if_guest():
+    """Send guests to the login page from signed-in-only pages; None if signed in."""
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
     return None
 
 
@@ -195,6 +210,96 @@ def parse_date_range(args, presets):
 # ==== END SECTION D ====
 
 
+# ==== SECTION E: add expense ====
+# Must match the seed data and the profile-cat--* classes in profile.css.
+CATEGORIES = [
+    "Food",
+    "Transport",
+    "Bills",
+    "Health",
+    "Shopping",
+    "Entertainment",
+    "Other",
+]
+AMOUNT_MAX = Decimal("10000000")
+DESCRIPTION_MAX = 200
+_CENT = Decimal("0.01")
+# Plain ASCII decimals only: no exponents, nan/inf, underscores or "+".
+# "-" is allowed so a negative amount gets the "greater than 0" message.
+_AMOUNT_RE = re.compile(r"-?([0-9]+(\.[0-9]*)?|\.[0-9]+)")
+# date.fromisoformat() also accepts "20261215" and week dates on 3.11+.
+_ISO_DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def _parse_amount(raw):
+    """Return (amount as a 2-dp Decimal, None) or (None, error message)."""
+    raw = (raw or "").strip()
+    if not raw:
+        return None, "Enter an amount."
+    if not _AMOUNT_RE.fullmatch(raw):
+        return None, "Enter a valid amount."
+    try:
+        amount = Decimal(raw)
+    except InvalidOperation:
+        # Unreachable once the regex matches; kept as a cheap safety net.
+        return None, "Enter a valid amount."
+    if amount <= 0:
+        return None, "Enter an amount greater than 0."
+    if amount > AMOUNT_MAX:
+        return None, f"Amount must be ₹{AMOUNT_MAX:,} or less."
+    if amount != amount.quantize(_CENT):
+        return None, "Use at most 2 decimal places."
+    return amount.quantize(_CENT), None
+
+
+def _parse_expense_date(raw, today):
+    """Return (date, None) or (None, error message). Future dates are rejected."""
+    raw = (raw or "").strip()
+    if not raw:
+        return None, "Choose a date."
+    if not _ISO_DATE_RE.fullmatch(raw):
+        return None, "Enter a valid date."
+    try:
+        value = date.fromisoformat(raw)
+    except ValueError:
+        return None, "Enter a valid date."
+    if value > today:
+        return None, "Date can't be in the future."
+    return value, None
+
+
+def validate_expense(form, today):
+    """Validate the expense form.
+
+    Returns (cleaned, None), where cleaned holds the keyword arguments for
+    create_expense(), or (None, error) with the first problem found.
+    """
+    amount, error = _parse_amount(form.get("amount"))
+    if error:
+        return None, error
+
+    category = form.get("category", "")
+    if category not in CATEGORIES:
+        return None, "Choose a category."
+
+    expense_date, error = _parse_expense_date(form.get("date"), today)
+    if error:
+        return None, error
+
+    description = (form.get("description") or "").strip()
+    if len(description) > DESCRIPTION_MAX:
+        return None, f"Description must be {DESCRIPTION_MAX} characters or fewer."
+
+    return {
+        # Decimal is only for exact validation; the column is REAL, so store a float.
+        "amount": float(amount),
+        "category": category,
+        "expense_date": expense_date.isoformat(),
+        "description": description or None,
+    }, None
+# ==== END SECTION E ====
+
+
 def build_profile(user_id, start=None, end=None):
     """Return the profile page data for this user, or None if they no longer exist.
 
@@ -309,8 +414,8 @@ def privacy():
 
 @app.route("/profile")
 def profile():
-    if not session.get("user_id"):
-        return redirect(url_for("login"))
+    if response := redirect_if_guest():
+        return response
     presets = date_presets(date.today())
     period = parse_date_range(request.args, presets)
     data = build_profile(session["user_id"], period["start"], period["end"])
@@ -325,19 +430,43 @@ def profile():
 
 @app.route("/analytics")
 def analytics():
-    if not session.get("user_id"):
-        return redirect(url_for("login"))
+    if response := redirect_if_guest():
+        return response
     return render_template("analytics.html")
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
+def add_expense():
+    if response := redirect_if_guest():
+        return response
+    today = date.today()
+    form, error = {"date": today.isoformat()}, None
+
+    if request.method == "POST":
+        form = request.form
+        cleaned, error = validate_expense(form, today)
+        if error is None:
+            if create_expense(session["user_id"], **cleaned) is None:
+                # Stale session: the user row is gone.
+                session.clear()
+                return redirect(url_for("login"))
+            flash("Expense added.")
+            return redirect(url_for("profile"))
+
+    return render_template(
+        "add_expense.html",
+        form=form,
+        error=error,
+        categories=CATEGORIES,
+        today=today.isoformat(),
+        amount_max=AMOUNT_MAX,
+        description_max=DESCRIPTION_MAX,
+    )
 
 
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-
-@app.route("/expenses/add")
-def add_expense():
-    return "Add expense — coming in Step 7"
 
 
 @app.route("/expenses/<int:id>/edit")

@@ -237,9 +237,32 @@
 .profile-panel-head {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     gap: 1rem;
     margin-bottom: 1rem;
+}
+
+.profile-panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* Compact button, sized like the filter bar controls */
+.profile-add-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 2.25rem;
+    padding: 0 0.9rem;
+    font-size: 0.85rem;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* The page grid already spaces items; drop the alert's own margin */
+.profile-flash {
+    margin: 0;
 }
 
 .profile-panel-title {
@@ -436,6 +459,10 @@
 
     .profile-name {
         font-size: 1.6rem;
+    }
+
+    .profile-panel-head {
+        flex-wrap: wrap;
     }
 
     .profile-meta {

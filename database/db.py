@@ -78,6 +78,23 @@ def get_user_by_id(user_id):
         ).fetchone()
 
 
+def create_expense(user_id, amount, category, expense_date, description):
+    """Insert an expense and return its id, or None if the user no longer exists.
+
+    expense_date is an ISO "YYYY-MM-DD" string; description may be None.
+    """
+    try:
+        with closing(get_db()) as conn, conn:
+            return conn.execute(
+                "INSERT INTO expenses (user_id, amount, category, date, description) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (user_id, amount, category, expense_date, description),
+            ).lastrowid
+    except sqlite3.IntegrityError:
+        # Foreign key failure: the session points at a deleted user.
+        return None
+
+
 # ==== SECTION A: recent transactions ====
 def get_recent_expenses(user_id, limit=10, start=None, end=None):
     """Return this user's newest expense rows (date, description, category, amount).

@@ -335,6 +335,44 @@
     color: var(--ink-muted);
 }
 
+/* Row actions (Edit; Delete joins in step 09) */
+.profile-table .profile-actions {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+}
+
+.profile-row-link {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-sm);
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.profile-row-link:hover {
+    background: var(--accent-light);
+}
+
+.profile-row-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Hidden visually, still read by screen readers */
+.profile-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* Category colours                                                    */
 /* ------------------------------------------------------------------ */
@@ -449,6 +487,11 @@
     .profile-table-wrap {
         margin: 0 -1.25rem;
         padding: 0 1.25rem;
+    }
+
+    .profile-table td.profile-actions {
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
     }
 
     .profile-user {

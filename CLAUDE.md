@@ -49,7 +49,7 @@ Spendly is a lightweight personal expense tracker built with Flask and SQLite.
 
 ## Stub routes
 
-Stub routes — `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8), `/expenses/<id>/delete` (Step 9). All other routes in `app.py` are implemented.
+Stub routes — `/expenses/<id>/delete` (Step 9). All other routes in `app.py` are implemented.
 
 `/login` and `/register` (GET and POST) are guest-only: signed-in users are redirected to `/profile` via `redirect_if_signed_in()`.
 

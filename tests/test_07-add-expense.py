@@ -1019,21 +1019,16 @@ class TestDateFilterIntegration:
 
 
 # --------------------------------------------------------------------------- #
-# Edit / delete remain stubs                                                  #
+# Opening the edit / delete pages (GET) changes nothing                       #
 # --------------------------------------------------------------------------- #
 
-class TestOtherStubsUntouched:
-    def test_delete_route_is_still_a_stub(self, flask_app, alice):
-        resp = alice.get(route(flask_app, "delete_expense", id=1))
-        assert resp.status_code == 200
-        assert "Step 9" in resp.get_data(as_text=True), "delete must still be the Step 9 placeholder"
-
-    def test_delete_stub_does_not_remove_rows(self, flask_app, demo):
+class TestEditDeleteGetChangesNothing:
+    def test_delete_get_does_not_remove_rows(self, flask_app, demo):
         before = count_expenses()
         demo.get(route(flask_app, "delete_expense", id=1))
         assert count_expenses() == before == 8
 
-    def test_edit_stub_does_not_change_rows(self, flask_app, demo):
+    def test_edit_get_does_not_change_rows(self, flask_app, demo):
         before = fetch_all("SELECT * FROM expenses ORDER BY id")
         demo.get(route(flask_app, "edit_expense", id=1))
         assert fetch_all("SELECT * FROM expenses ORDER BY id") == before

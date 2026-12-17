@@ -97,12 +97,16 @@ def create_expense(user_id, amount, category, expense_date, description):
 
 def get_expense(expense_id, user_id):
     """Return the expense row if it exists and belongs to this user, else None."""
-    with closing(get_db()) as conn:
-        return conn.execute(
-            "SELECT id, amount, category, date, description FROM expenses "
-            "WHERE id = ? AND user_id = ?",
-            (expense_id, user_id),
-        ).fetchone()
+    try:
+        with closing(get_db()) as conn:
+            return conn.execute(
+                "SELECT id, amount, category, date, description FROM expenses "
+                "WHERE id = ? AND user_id = ?",
+                (expense_id, user_id),
+            ).fetchone()
+    except OverflowError:
+        # The id is too large for a SQLite integer, so no such row can exist.
+        return None
 
 
 def update_expense(expense_id, user_id, amount, category, expense_date, description):
@@ -115,6 +119,19 @@ def update_expense(expense_id, user_id, amount, category, expense_date, descript
             "UPDATE expenses SET amount = ?, category = ?, date = ?, description = ? "
             "WHERE id = ? AND user_id = ?",
             (amount, category, expense_date, description, expense_id, user_id),
+        )
+        return cur.rowcount == 1
+
+
+def delete_expense(expense_id, user_id):
+    """Delete one of this user's expenses. Return True if a row was deleted.
+
+    A missing or foreign expense returns False.
+    """
+    with closing(get_db()) as conn, conn:
+        cur = conn.execute(
+            "DELETE FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
         )
         return cur.rowcount == 1
 

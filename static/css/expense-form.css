@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ */
-/* Expense form (add expense; reused by edit in step 08)               */
+/* Expense pages (add, edit and delete confirmation)                   */
 /* ------------------------------------------------------------------ */
 
 /* Keeps date and number inputs from overflowing narrow cards (iOS) */
@@ -42,6 +42,52 @@
 .expense-form-actions .btn-ghost {
     flex: 1;
     text-align: center;
+}
+
+/* Delete confirmation: overrides .btn-primary from style.css */
+.btn-danger {
+    background: var(--danger);
+    color: var(--paper-card);
+}
+
+.btn-danger:hover {
+    background: var(--danger-light);
+    color: var(--danger);
+}
+
+.btn-danger:focus-visible {
+    outline: 2px solid var(--danger);
+    outline-offset: 2px;
+}
+
+/* Details of the expense about to be deleted */
+.expense-summary {
+    margin-bottom: 1.5rem;
+}
+
+.expense-summary > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.expense-summary dt {
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+/* Long descriptions wrap instead of widening the card */
+.expense-summary dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--ink);
+    text-align: right;
+    overflow-wrap: anywhere;
 }
 
 @media (max-width: 640px) {
